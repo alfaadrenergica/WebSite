@@ -25,8 +25,13 @@ for f in "$ROOT"/supabase/migrations/*.sql; do
   "${PSQL[@]}" -f "$f"
 done
 "${PSQL[@]}" -f "$ROOT/supabase/seed.sql"
-for f in "$ROOT"/supabase/tests/[1-9]*.sql; do
+# Testes em ordem de nome: .sql rodam no psql; .sh (concorrência) abrem várias sessões.
+export PGHOST=/tmp PGPORT="$PORT" PGUSER=postgres PGDATABASE=postgres
+for f in "$ROOT"/supabase/tests/[1-9]*; do
   echo "teste: $(basename "$f")"
-  "${PSQL[@]}" -f "$f"
+  case "$f" in
+    *.sql) "${PSQL[@]}" -f "$f" ;;
+    *.sh) bash "$f" ;;
+  esac
 done
 echo "banco OK"
