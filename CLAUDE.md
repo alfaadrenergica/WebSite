@@ -71,6 +71,17 @@ Início, Loja, Produto, Checkout, Meu pedido, Calouro, Eventos, Sobre e Contato;
 - Escolha do gateway.
 - Fotos reais da torcida; número real de modalidades.
 
+## Protocolo de desenvolvimento
+
+- Versão auditada preservada: branch `backup/backend-fase-1-2-auditada-4e483cd` (commit `4e483cd`).
+- Uma branch por etapa, criada da última versão integrada e aprovada; PR para revisão. Nunca merge automático, force push, exclusão de branch nem commit direto na `main`.
+- Sem credenciais reais e sem tocar o banco de produção.
+- Para cada falha: primeiro o teste que a reproduz (quando viável), depois a correção.
+- Não remover funcionalidade nem mudar regra de negócio sem autorização do responsável.
+- Banco: corrigir com migração nova; nunca editar migração já existente.
+- Integração financeira: idempotente, consistente e com tratamento de falha.
+- Registrar alterações, decisões, testes e pendências em `docs/registro.md`.
+
 ## Back end (já implementado)
 
 - Banco: `supabase/migrations` (fase 1 e fase 2). Toda regra de dinheiro e vaga fica em funções do banco; mudou regra, mudou a função e o teste em `supabase/tests`.
