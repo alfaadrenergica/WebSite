@@ -9,6 +9,6 @@ Object.assign(process.env, {
   PAYMENT_PROVIDER: "teste",
   PAYMENT_WEBHOOK_SECRET: "segredo-webhook-de-teste-123",
   CRON_SECRET: "segredo-cron-de-teste-123",
-  MEMBER_CARD_SECRET: "segredo-carteirinha-teste-123",
+  MEMBER_CARD_SECRET: "segredo-carteirinha-teste-123", // gitleaks:allow (valor falso de teste)
   RESEND_API_KEY: "",
 });

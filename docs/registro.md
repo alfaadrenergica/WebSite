@@ -6,6 +6,44 @@ resultado dos testes.
 
 Auditoria de referência (10/12/2026): https://claude.ai/artifact/DoY2osdLweT1UfRiAj3wKK
 
+## Etapa 1 · Infraestrutura de desenvolvimento (10/12/2026)
+
+Branch: `infra/testes-ci` (mesmo PR da etapa 0, destino `backend-fase-1-2`).
+
+### Validação do backup
+
+- `backup/backend-fase-1-2-auditada-4e483cd` e `backend-fase-1-2` apontam para o mesmo commit `4e483cdb51da77fbb6e1708259caf33b69775b72`, com a mesma árvore `4b59358617de506fedcac10728cdf9e86a2270c2` (conferido pela API do GitHub). Ou seja, o conteúdo é idêntico, arquivo por arquivo.
+- `backend-fase-1-2` não foi alterada.
+
+### Alterações
+
+- CI dividido em dois trabalhos: **qualidade** (TypeScript, ESLint, Vitest, testes de banco, build) e **segurança** (`npm audit --audit-level=low` e gitleaks no histórico completo, com versão fixa e checksum conferido).
+- ESLint 9 com `eslint-config-next` 16.5.1 (`npm run lint`). Únicas dependências novas, ambas de desenvolvimento.
+- `.gitleaksignore`: um falso positivo (segredo falso de teste em `tests/support/env.ts`, commit `549f283`); a linha também leva `gitleaks:allow`.
+- `ROADMAP.md`, `CHANGELOG.md`; `CLAUDE.md` com o protocolo completo e as regras de segurança.
+
+### Varredura de credenciais
+
+- gitleaks 8.30.1 em todos os commits de todas as branches e na pasta de trabalho: nenhum segredo real. Único achado: o valor falso de teste citado acima.
+- Busca por arquivos sensíveis no histórico (`.env`, `.pem`, `.key`, `credentials`): só `.env.example`, que tem apenas valores de exemplo.
+- Busca por formatos de chaves (JWT do Supabase, Mercado Pago, Asaas, Resend, chaves privadas): nada.
+- E-mails no código: só de exemplo (`exemplo.com`, `seu-dominio.com.br`) e `noreply@anthropic.com` nos commits.
+
+### Testes executados (local, Node 22, Postgres 16)
+
+- `npm run typecheck`, `npm run lint`, `npm test` (15 de 15), `npm run db:test`, `npm run build`, `npm audit` (0 vulnerabilidades), gitleaks (sem achados).
+
+### Decisões técnicas
+
+- ESLint 9 e não 10: os plugins do `eslint-config-next` 16.5.1 ainda não aceitam o ESLint 10 (conflito de dependências). O ESLint 9 está marcado como fim de suporte; trocar quando o `eslint-config-next` aceitar o 10.
+- `npm audit` falha com qualquer severidade, inclusive de dependências de desenvolvimento: é a exigência mais rígida. Uma vulnerabilidade nova publicada num pacote deixa o CI vermelho até ser tratada.
+- gitleaks pela linha de comando (licença MIT), não pela action oficial, que exige licença paga para organizações.
+- O build roda sem nenhuma variável de ambiente: as variáveis só são lidas quando uma rota é chamada.
+
+### Pendências
+
+- As mesmas da etapa 0 (tag de backup, proteção de branches).
+
 ## Etapa 0 · Preservação e infraestrutura de testes (10/12/2026)
 
 Branch: `infra/testes-ci`, criada de `backend-fase-1-2` (`4e483cd`).
@@ -42,5 +80,5 @@ Nenhuma regra de negócio, migração ou rota foi alterada.
 
 - Publicar a tag de backup (precisa de alguém com acesso; comando no PR desta etapa).
 - Proteger as branches `main`, `backend-fase-1-2` e o backup (exige perfil de administrador do repositório; hoje nenhuma branch é protegida).
-- Confirmar que o GitHub Actions está ativo no repositório (não consigo consultar daqui).
-- ESLint ainda não configurado.
+- ~~Confirmar que o GitHub Actions está ativo~~: ativo, o CI rodou no PR 1.
+- ~~ESLint ainda não configurado~~: feito na etapa 1.
