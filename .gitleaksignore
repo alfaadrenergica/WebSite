@@ -1,2 +1,0 @@
-# Falso positivo: segredo FALSO usado só nos testes (tests/support/env.ts), no commit em que o arquivo foi criado.
-549f283bbcd16d91e5f539487af50c64a1c5d1f7:tests/support/env.ts:generic-api-key:12
