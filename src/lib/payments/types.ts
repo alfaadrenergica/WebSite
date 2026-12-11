@@ -61,6 +61,8 @@ export type NormalizedEvent =
       method: PaymentMethod | null;
       grossCents: number;
       feeCents: number;
+      /** código ISO da moeda; só "BRL" é aceito */
+      currency: string;
       paidAt: Date | null;
       raw: unknown;
     }
@@ -77,7 +79,12 @@ export type NormalizedEvent =
 export interface PaymentProvider {
   readonly name: string;
   createCharge(req: ChargeRequest): Promise<ChargeResult>;
-  refund(providerPaymentId: string, amountCents?: number): Promise<void>;
+  /**
+   * Estorna o pagamento. idempotencyKey é sempre a mesma para o mesmo estorno
+   * (o id do registro em refunds): o adaptador deve repassá-la ao gateway, para
+   * que um reenvio depois de falha nunca devolva o dinheiro duas vezes.
+   */
+  refund(providerPaymentId: string, amountCents: number, idempotencyKey: string): Promise<void>;
   createSubscription(req: SubscriptionRequest): Promise<SubscriptionResult>;
   cancelSubscription(providerSubscriptionId: string): Promise<void>;
   /**

@@ -8,6 +8,7 @@
 4. Conclui lotes sem nada pendente e avisa o financeiro que o relatório está pronto.
 5. Suspende sócios que passaram da tolerância e avisa.
 6. Move eventos passados para "eventos passados".
+7. Tenta de novo os estornos que falharam no gateway ou ficaram pela metade (até 5 tentativas, sempre com a mesma chave de idempotência).
 
 A rotina pode rodar várias vezes seguidas sem repetir nada.
 

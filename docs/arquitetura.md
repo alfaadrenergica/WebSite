@@ -36,6 +36,7 @@ Dinheiro sempre em centavos. Status em português, iguais aos do escopo.
 | `coupons` | Cupom percentual ou em reais, por lote ou geral, com limite de usos e opção "só sócio" |
 | `orders`, `order_items`, `order_item_parts` | Pedido, itens com preço copiado na compra, e o detalhe por tamanho/cor que vira o resumo do fornecedor |
 | `payments`, `webhook_events` | Pagamentos (só o gateway escreve) e registro único de cada notificação |
+| `refunds` | Um estorno por pedido; o id é a chave de idempotência enviada ao gateway; situação pendente → enviando → enviado → confirmado (ou falhou, e a rotina tenta de novo) |
 | `events`, `event_member_coupons` | Eventos (ingresso vendido fora) e cupom que só o sócio vê |
 | `membership_plans`, `subscriptions` | Planos e assinaturas; número de carteirinha dado no primeiro pagamento |
 | `sponsors` | Patrocinadores; o público só vê a visão `public_sponsors` |
@@ -43,11 +44,13 @@ Dinheiro sempre em centavos. Status em português, iguais aos do escopo.
 | `audit_log` | Histórico de ações do painel |
 | `app_settings` | Configurações editáveis (tolerância do sócio, link do mídia kit) |
 
-Funções principais: `create_order` (trava o lote, calcula preço, aplica sócio e cupom, recusa se passar do máximo), `mark_order_paid` (idempotente; pagamento tardio volta se ainda couber, senão marca para estorno), `expire_pending_orders`, `close_due_lots`, `mark_lot_in_production`, `mark_lot_arrived`, `confirm_pickup`, `complete_finished_lots`, `apply_subscription_event`, `suspend_overdue_subscriptions`, `archive_past_events`.
+Funções principais: `create_order` (trava o lote, calcula preço, aplica sócio e cupom, recusa se passar do máximo, aplica os limites de reserva), `mark_order_paid` (idempotente; pagamento tardio, inclusive de Pix vencido ainda não cancelado pela rotina, volta se ainda couber, senão marca para estorno), `apply_payment_event` (aplica a notificação do gateway conferindo valor, moeda, pagamento e pedido, sem regredir status), `request_refund`, `claim_refund`, `mark_refund_sent`, `mark_refund_failed`, `claim_due_refunds` (estorno idempotente e retomável), `set_lot_order_limits` (limites de reserva, só admin), `expire_pending_orders`, `close_due_lots`, `mark_lot_in_production`, `mark_lot_arrived`, `confirm_pickup`, `complete_finished_lots`, `apply_subscription_event`, `suspend_overdue_subscriptions`, `archive_past_events`.
 
 Visões: `lot_counters` (contador público do lote), `lot_supplier_summary`, `pickup_list`, `lot_financial_report`, `sales_by_source`, `members_overview`, `public_sponsors`, `transparency_monthly`.
 
 Uma vaga no lote é ocupada por pedido pago ou por pedido aguardando pagamento dentro do prazo do Pix. Pix vencido deixa de contar na hora, mesmo antes da rotina agendada rodar.
+
+Limites de reserva por lote: um pedido aguardando pagamento por comprador; até `max_pieces_per_order` peças por pedido (padrão 10, faixa 1 a 40); até `max_orders_per_hour` pedidos por comprador na última hora, contando cancelados (padrão 5, faixa 1 a 20). Valem também no plantão. Só o admin muda os dois limites (gatilho no banco, inclusive no painel), e cada mudança vai para o `audit_log`.
 
 ## Rotas de API
 
@@ -70,10 +73,10 @@ Respostas em JSON. Erros vêm como `{ "erro": "CODIGO", "mensagem": "texto para 
 | `GET /api/patrocinadores` | Público | Vitrine e link do mídia kit |
 | `GET /api/transparencia` | Público | Receita mensal agregada e sócios ativos |
 | `POST /api/webhooks/pagamentos` | Gateway | Notificações de pagamento e assinatura |
-| `POST /api/admin/lotes/[id]` | Produtos (cancelar: financeiro) | abrir, encerrar, prorrogar, registrar_pedido_fornecedor, chegou, cancelar |
+| `POST /api/admin/lotes/[id]` | Produtos (cancelar: financeiro; definir_limites: admin) | abrir, encerrar, prorrogar, registrar_pedido_fornecedor, chegou, cancelar, definir_limites (`pecas_por_pedido`, `pedidos_por_hora`) |
 | `GET/POST /api/admin/retirada` | Patrimônio | Conferir itens pelo código e confirmar a entrega |
 | `POST /api/admin/pedidos/[id]/envio` | Patrimônio | Rastreio dos Correios e aviso ao comprador |
-| `POST /api/admin/pedidos/[id]/estorno` | Financeiro | Estorno pelo gateway e aviso ao comprador |
+| `POST /api/admin/pedidos/[id]/estorno` | Financeiro | Estorno pelo gateway e aviso ao comprador; repetir não estorna de novo (`situacao`: enviado ou em_andamento) |
 | `POST /api/admin/plantao` | Produtos, patrimônio, financeiro | Venda no plantão com Pix |
 | `GET /api/admin/relatorios/lote/[id]` | Financeiro | Relatório do lote (JSON ou `?formato=csv`) |
 | `GET /api/admin/relatorios/fornecedor/[id]` | Produtos | Resumo por produto, tamanho e cor (JSON, CSV ou texto) |
@@ -86,6 +89,7 @@ O cadastro de produtos, variantes, lotes, eventos e patrocinadores é feito pelo
 ## Decisões
 
 - **Preço de sócio**: o escopo deixou em aberto "desconto ou acesso antecipado". O sistema aceita os dois por lote: `member_price_cents` na oferta e `member_early_access_hours` no lote. Basta não preencher o que não for usado.
-- **Pagamento tardio**: se o Pix for pago depois de vencer, o pedido volta quando ainda cabe no lote; senão fica marcado para estorno e o financeiro é avisado.
+- **Pagamento tardio**: se o Pix for pago depois de vencer (cancelado ou não pela rotina), o pedido volta quando ainda cabe no lote; senão fica cancelado, marcado para estorno, e o financeiro é avisado.
+- **Provedor de teste**: recusado na produção da Vercel (`VERCEL_ENV=production`); continua em homologação (preview) e no desenvolvimento local.
 - **Frete**: valor fixo (`SHIPPING_FLAT_CENTS`) até integrar uma API de frete.
 - **Verificação em duas etapas**: admin e financeiro só usam o painel com o segundo fator ativo no Supabase Auth.

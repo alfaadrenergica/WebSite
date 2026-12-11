@@ -6,6 +6,55 @@ resultado dos testes.
 
 Auditoria de referência (10/12/2026): https://claude.ai/artifact/DoY2osdLweT1UfRiAj3wKK
 
+## Etapa 2 · Correções P0 de pagamento e vagas (10 e 11/12/2026)
+
+Branch: `correcoes/p0-pagamento-e-vagas`, criada de `backend-fase-1-2` depois do PR 1 (`7d7494b`).
+Escopo autorizado: P0.1, P0.2, P0.5, P0.6, P0.7. Sem gateway real, sem mudanças no front-end.
+
+### Ordem de trabalho
+
+1. Commit `3515007`: só os testes, reproduzindo as falhas. CI vermelho de propósito.
+2. Commit seguinte: migrações novas, serviços e documentação. CI verde.
+
+### Testes adicionados
+
+- `supabase/tests/30_p0_pagamento_e_vagas.sql`: P0.1, P0.2 e P0.6 no banco (com cobrança de assinatura e acesso).
+- `supabase/tests/31_p0_5_limites_de_reserva.sql`: limites de reserva, faixas, permissão só do admin (pela função e direto no banco, inclusive ao criar lote), histórico.
+- `supabase/tests/40_concorrencia.sh`: duas sessões simultâneas em 5 cenários (últimas vagas, pagamentos tardios, notificação duplicada, estorno duplicado, pedido duplicado do mesmo comprador). `scripts/test-db.sh` passou a rodar arquivos `.sh`.
+- `tests/p0-pagamentos.test.ts` (webhook e estorno com banco e gateway simulados), `tests/p0-provedor.test.ts` (P0.7), `tests/support/fake-db.ts`.
+
+### Resultados antes da correção (commit `3515007`)
+
+- Vitest: 6 de 23 falharam (as 6 dos itens P0.2, P0.6 e P0.7).
+- `30_p0_pagamento_e_vagas.sql`: falhou na P0.1 (pagamento tardio aceito como `pago`, lote acima do máximo).
+- `31_p0_5_limites_de_reserva.sql`: falhou (limites não existem).
+- `40_concorrencia.sh`: cenário 1 passou (a trava do lote já existia); falhou no cenário 2 (dois pagamentos tardios simultâneos aceitos).
+- CI do GitHub: trabalho de qualidade vermelho, segurança verde.
+
+### Resultados depois da correção
+
+- typecheck e lint sem erros; Vitest 23 de 23; `db:test` com os 5 arquivos de teste e os 5 cenários de concorrência passando; build ok; `npm audit` sem vulnerabilidades; gitleaks sem achados.
+
+### Decisões técnicas
+
+- **P0.1**: Pix vencido ainda não cancelado é tratado como pagamento tardio, igual ao cancelado (regra já existente: volta se couber, senão estorno). Sem vaga, o pedido também passa a `cancelado`, para a rotina não mandar ao comprador o e-mail de "cancelado por falta de pagamento".
+- **P0.2**: toda a conferência fica numa função do banco (`apply_payment_event`), na mesma transação que confirma o pedido. Pagamento de pedido sem registro do checkout é recusado (o gateway reenvia; se a notificação chegar antes da gravação do checkout, a próxima tentativa passa). Estorno parcial não é suportado (valor do estorno tem de ser o total).
+- **P0.6**: o id do registro em `refunds` é a chave de idempotência enviada ao gateway; o adaptador real precisa repassá-la (anotado em `docs/gateway.md`). Envio travado é retomado depois de 10 minutos; até 5 tentativas.
+- **P0.7**: a checagem fica em `payments()`, não na leitura das variáveis: em produção com o provedor de teste, só as rotas de pagamento param (503); a loja continua no ar. Critério: `VERCEL_ENV=production`.
+- **P0.5**: conferências dentro de `create_order`, com o lote travado; pedido pendente e pedidos por hora são conferidos no fim da função, para que erros do carrinho apareçam primeiro (assim os testes antigos continuam valendo sem alteração). Limites valem também no plantão. Faixas: 1 a 40 peças por pedido e 1 a 20 pedidos por hora (sugeridas por mim dentro do pedido de "faixas seguras").
+- Repositório público: o `ROADMAP.md` passou a trazer só títulos genéricos para itens de segurança ainda abertos.
+
+### Relação com a P1.3 (sem alteração de regra)
+
+Com a P0.1, um Pix **vencido** pago depois do pedido ao fornecedor vai para estorno (lote fora de `aberto`/`encerrado`, regra existente do pagamento tardio). Continua aberto o caso do Pix **ainda no prazo** (até 30 minutos) pago depois do pedido ao fornecedor: entra como `em_producao` sem estar no pedido. Precisa de decisão.
+
+### Riscos remanescentes
+
+- O valor da cobrança de assinatura é conferido com o preço **atual** do plano: se o preço mudar, cobranças antigas no valor anterior serão recusadas.
+- A segurança do estorno repetido depende do gateway real aceitar a chave de idempotência.
+- Os limites são por comprador cadastrado; várias contas de e-mail diferentes ainda podem reservar mais (mitigado pelo login obrigatório).
+- Os demais itens P0 e P1 continuam abertos (ver `ROADMAP.md`).
+
 ## Etapa 1 · Infraestrutura de desenvolvimento (10/12/2026)
 
 Branch: `infra/testes-ci` (mesmo PR da etapa 0, destino `backend-fase-1-2`).

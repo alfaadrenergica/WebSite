@@ -92,9 +92,12 @@ export const waitlistSchema = z.object({
 });
 
 export const lotActionSchema = z.object({
-  acao: z.enum(["abrir", "encerrar", "prorrogar", "registrar_pedido_fornecedor", "chegou", "cancelar"]),
+  acao: z.enum(["abrir", "encerrar", "prorrogar", "registrar_pedido_fornecedor", "chegou", "cancelar", "definir_limites"]),
   novo_encerramento: z.string().datetime().optional(),
   motivo: z.string().max(300).optional(),
+  // P0.5: faixas seguras, conferidas também no banco
+  pecas_por_pedido: z.number().int().min(1).max(40).optional(),
+  pedidos_por_hora: z.number().int().min(1).max(20).optional(),
 });
 
 export const pickupSchema = z.object({ codigo: z.string().trim().min(4).max(12) });

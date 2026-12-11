@@ -2,14 +2,13 @@ import "server-only";
 import { audit } from "../audit";
 import type { Person } from "../auth";
 import type { CheckoutInput } from "../domain/schemas";
-import { REFUNDABLE, shippingCents, type OrderStatus } from "../domain/rules";
+import { shippingCents, type OrderStatus } from "../domain/rules";
 import { sendEmail, templates } from "../email";
 import { env } from "../env";
 import { AppError, fromDbError } from "../errors";
 import { payments } from "../payments";
 import type { PaymentMethod } from "../payments/types";
 import { adminDb } from "../supabase/admin";
-import { notifyStaff } from "./notify";
 
 export interface OrderRow {
   id: string;
@@ -158,55 +157,78 @@ export async function sendConfirmation(orderId: string) {
   );
 }
 
-/** Pagamento aprovado pelo gateway: confirma o pedido. */
-export async function onOrderPaid(orderId: string) {
-  const db = adminDb();
-  const { data: result, error } = await db.rpc("mark_order_paid", { p_order_id: orderId });
-  if (error) throw fromDbError(error);
-  if (result === "pago") {
-    await sendConfirmation(orderId);
-  } else if (result === "reembolsar") {
-    const { data: o } = await db.from("orders").select("code").eq("id", orderId).single();
-    await notifyStaff(
-      ["financeiro"],
-      templates.reembolsoPendente({
-        codigoPedido: o?.code ?? orderId,
-        motivo: "pagamento chegou depois do prazo e o lote não tinha mais vaga",
-      }),
-    );
-  }
-  return result as "pago" | "ja_pago" | "reembolsar";
+interface RefundRow {
+  id: string;
+  order_id: string;
+  payment_id: string | null;
+  provider_payment_id: string | null;
+  amount_cents: number;
+  reason: string;
+  requested_by: string | null;
 }
 
-/** Estorno feito pelo financeiro (ou pelo cancelamento do lote). */
-export async function refundOrder(orderId: string, actorId: string | null, reason: string) {
+/**
+ * Estorno pedido pelo financeiro (ou pelo cancelamento do lote).
+ * Idempotente: o banco guarda um único estorno por pedido (refunds), e só um
+ * processo por vez consegue mandá-lo ao gateway. Repetir a chamada enquanto
+ * outro envio está em andamento, ou depois de feito, não estorna de novo.
+ * Retorna "enviado" (feito agora) ou "em_andamento" (já feito ou sendo feito).
+ */
+export async function refundOrder(orderId: string, actorId: string | null, reason: string): Promise<"enviado" | "em_andamento"> {
   const db = adminDb();
-  const { data: order } = await db
-    .from("orders")
-    .select("id, code, status, total_cents, needs_refund, people(name, email)")
-    .eq("id", orderId)
-    .single();
-  if (!order) throw new AppError("PEDIDO_NAO_ENCONTRADO");
-  const o = order as unknown as OrderRow & { people: { name: string; email: string } };
-  if (!REFUNDABLE.includes(o.status) && !o.needs_refund) throw new AppError("ACAO_INVALIDA");
+  const { data: refund, error } = await db.rpc("request_refund", { p_order_id: orderId, p_actor: actorId, p_reason: reason });
+  if (error) throw fromDbError(error);
+  const { data: claimed, error: claimErr } = await db.rpc("claim_refund", { p_refund_id: (refund as RefundRow).id });
+  if (claimErr) throw fromDbError(claimErr);
+  const r = (claimed as RefundRow[] | null)?.[0];
+  if (!r) return "em_andamento";
+  await sendClaimedRefund(r);
+  return "enviado";
+}
 
-  const { data: pay } = await db
-    .from("payments")
-    .select("provider_payment_id, status")
-    .eq("order_id", orderId)
-    .eq("status", "aprovado")
-    .maybeSingle();
-  if (pay) await payments().refund(pay.provider_payment_id);
+/** Retoma estornos que falharam ou ficaram pela metade (chamado pela rotina). */
+export async function retryDueRefunds(): Promise<{ enviados: number; falhas: number }> {
+  const { data, error } = await adminDb().rpc("claim_due_refunds");
+  if (error) throw fromDbError(error);
+  let enviados = 0;
+  let falhas = 0;
+  for (const r of (data ?? []) as RefundRow[]) {
+    try {
+      await sendClaimedRefund(r);
+      enviados++;
+    } catch (err) {
+      falhas++;
+      console.error("[estorno] nova tentativa falhou", r.id, err);
+    }
+  }
+  return { enviados, falhas };
+}
 
-  const now = new Date().toISOString();
-  await db
-    .from("orders")
-    .update({ status: "reembolsado", refunded_at: now, needs_refund: false, cancel_reason: reason })
-    .eq("id", orderId);
-  // o status do pagamento muda quando o gateway confirmar o estorno pelo webhook
-  await audit({ actor: actorId, action: "pedido.estorno", entity: "orders", entityId: orderId, before: { status: o.status }, after: { status: "reembolsado", reason } });
-  await sendEmail(
-    o.people.email,
-    templates.pedidoReembolsado({ nome: o.people.name, codigoPedido: o.code, totalCents: o.total_cents, motivo: reason }),
-  );
+// Manda ao gateway um estorno já assumido (claim). A chave de idempotência é o id do
+// registro: se o processo cair depois do gateway e antes do banco, o reenvio pela
+// rotina usa a mesma chave e o gateway não devolve o dinheiro duas vezes.
+async function sendClaimedRefund(r: RefundRow) {
+  const db = adminDb();
+  if (r.payment_id && r.provider_payment_id) {
+    try {
+      await payments().refund(r.provider_payment_id, r.amount_cents, r.id);
+    } catch (err) {
+      await db.rpc("mark_refund_failed", { p_refund_id: r.id, p_error: String(err) });
+      throw new AppError("ESTORNO_FALHOU", String(err));
+    }
+  }
+  const { data: changed, error } = await db.rpc("mark_refund_sent", { p_refund_id: r.id });
+  if (error) throw fromDbError(error); // o gateway já estornou; a rotina conclui o registro com a mesma chave
+  if (!changed) return; // pedido já estava reembolsado: sem e-mail nem histórico repetidos
+
+  // o status do pagamento muda quando o gateway confirmar o estorno pela notificação
+  await audit({ actor: r.requested_by, action: "pedido.estorno", entity: "orders", entityId: r.order_id, after: { status: "reembolsado", reason: r.reason, estorno: r.id } });
+  const { data: order } = await db.from("orders").select("code, total_cents, people(name, email)").eq("id", r.order_id).single();
+  const o = order as unknown as { code: string; total_cents: number; people: { name: string; email: string } } | null;
+  if (o) {
+    await sendEmail(
+      o.people.email,
+      templates.pedidoReembolsado({ nome: o.people.name, codigoPedido: o.code, totalCents: o.total_cents, motivo: r.reason }),
+    );
+  }
 }

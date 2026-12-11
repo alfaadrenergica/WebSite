@@ -5,6 +5,7 @@ import { env } from "../env";
 import { adminDb } from "../supabase/admin";
 import { sendSupplierSummary } from "./lots";
 import { notifyStaff } from "./notify";
+import { retryDueRefunds } from "./orders";
 
 /**
  * Rotina das automações do escopo técnico. Pode rodar quantas vezes quiser:
@@ -86,6 +87,11 @@ export async function runRoutine() {
   // 6) Eventos que já passaram
   const { data: archived } = await db.rpc("archive_past_events");
   report.eventos_arquivados = (archived as number | null) ?? 0;
+
+  // 7) Estornos que falharam no gateway ou ficaram pela metade: nova tentativa, com a mesma chave
+  const refunds = await retryDueRefunds();
+  report.estornos_reenviados = refunds.enviados;
+  report.estornos_com_falha = refunds.falhas;
 
   return report;
 }

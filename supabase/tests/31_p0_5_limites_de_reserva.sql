@@ -75,11 +75,11 @@ select pg_temp.check(pg_temp.pedido('eeeeeeee-0000-0000-0000-000000000001', 1) i
 -- até aqui o comprador 1 criou 3 pedidos na última hora; cancela o pendente e cria mais 2
 update public.orders set status = 'cancelado', cancelled_at = now(), cancel_reason = 'teste'
  where person_id = 'eeeeeeee-0000-0000-0000-000000000001' and status = 'aguardando_pagamento';
-do $$ declare id uuid; begin
-  id := pg_temp.pedido('eeeeeeee-0000-0000-0000-000000000001', 1);
-  update public.orders set status = 'cancelado', cancelled_at = now(), cancel_reason = 'teste' where orders.id = id;
-  id := pg_temp.pedido('eeeeeeee-0000-0000-0000-000000000001', 1);
-  update public.orders set status = 'cancelado', cancelled_at = now(), cancel_reason = 'teste' where orders.id = id;
+do $$ declare v_id uuid; begin
+  v_id := pg_temp.pedido('eeeeeeee-0000-0000-0000-000000000001', 1);
+  update public.orders set status = 'cancelado', cancelled_at = now(), cancel_reason = 'teste' where orders.id = v_id;
+  v_id := pg_temp.pedido('eeeeeeee-0000-0000-0000-000000000001', 1);
+  update public.orders set status = 'cancelado', cancelled_at = now(), cancel_reason = 'teste' where orders.id = v_id;
 end $$;
 select pg_temp.expect_error($$select pg_temp.pedido('eeeeeeee-0000-0000-0000-000000000001', 1)$$, 'LIMITE_DE_PEDIDOS_POR_HORA');
 -- pedidos de mais de uma hora atrás não contam
@@ -125,7 +125,16 @@ exception when others then
   if sqlerrm like 'FALHOU:%' then raise; end if;
   perform pg_temp.check(sqlerrm = 'SEM_PERMISSAO', 'produtos não altera limites, veio ' || sqlerrm);
 end $$;
--- produtos continua editando o resto do lote normalmente
+do $$ begin
+  insert into public.lots (slug, name, opens_at, closes_at, max_pieces_per_order)
+  values ('lote-produtos-40', 'Lote 40', now(), now() + interval '1 day', 40);
+  raise exception 'FALHOU: produtos criou lote com limite fora do padrão';
+exception when others then
+  if sqlerrm like 'FALHOU:%' then raise; end if;
+  perform pg_temp.check(sqlerrm = 'SEM_PERMISSAO', 'produtos não cria lote com limite próprio, veio ' || sqlerrm);
+end $$;
+-- produtos continua criando lotes com o padrão e editando o resto do lote normalmente
+insert into public.lots (slug, name, opens_at, closes_at) values ('lote-produtos-padrao', 'Lote padrão', now(), now() + interval '1 day');
 update public.lots set description = 'editado pelo produtos' where id = '44444444-0000-0000-0000-0000000000b1';
 set request.jwt.claim.sub = 'aaaaaaaa-0000-0000-0000-0000000000e1';
 do $$ begin

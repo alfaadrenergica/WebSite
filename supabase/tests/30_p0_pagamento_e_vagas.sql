@@ -19,7 +19,11 @@ end $$;
 insert into public.people (id, name, email) values
   ('dddddddd-0000-0000-0000-000000000001', 'Pessoa Um', 'p0-um@exemplo.com'),
   ('dddddddd-0000-0000-0000-000000000002', 'Pessoa Dois', 'p0-dois@exemplo.com'),
-  ('dddddddd-0000-0000-0000-000000000003', 'Pessoa Três', 'p0-tres@exemplo.com');
+  ('dddddddd-0000-0000-0000-000000000003', 'Pessoa Três', 'p0-tres@exemplo.com'),
+  ('dddddddd-0000-0000-0000-000000000004', 'Pessoa Quatro', 'p0-quatro@exemplo.com'),
+  ('dddddddd-0000-0000-0000-000000000005', 'Pessoa Cinco', 'p0-cinco@exemplo.com'),
+  ('dddddddd-0000-0000-0000-000000000006', 'Pessoa Seis', 'p0-seis@exemplo.com');
+-- cada pedido do teste é de um comprador diferente (P0.5: um pedido pendente por comprador e lote)
 
 -- Lote de 4 peças, camisa a R$ 85,00.
 insert into public.lots (id, slug, name, opens_at, closes_at, min_pieces, max_pieces, status)
@@ -87,7 +91,7 @@ do $$
 declare d uuid; e uuid; r jsonb;
 begin
   d := pg_temp.pedido('dddddddd-0000-0000-0000-000000000003', 1);
-  e := pg_temp.pedido('dddddddd-0000-0000-0000-000000000003', 1);
+  e := pg_temp.pedido('dddddddd-0000-0000-0000-000000000004', 1);
   perform pg_temp.cobranca(d, 'pay_d');
   perform pg_temp.cobranca(e, 'pay_e');
   insert into p0 values ('d', d), ('e', e);
@@ -156,7 +160,7 @@ begin
   update public.payments set status = 'aprovado', paid_at = now() where provider_payment_id = 'pay_b';
 
   -- pedido não pago não pode ser estornado
-  f := pg_temp.pedido('dddddddd-0000-0000-0000-000000000002', 1);
+  f := pg_temp.pedido('dddddddd-0000-0000-0000-000000000005', 1);
   perform pg_temp.expect_error(format('select public.request_refund(%L, null, %L)', f, 'teste'), 'ACAO_INVALIDA');
   -- pedido pago sem pagamento aprovado registrado: não marca estorno sem devolver o dinheiro
   perform pg_temp.expect_error(format('select public.request_refund(%L, null, %L)',
@@ -203,7 +207,7 @@ end $$;
 do $$
 declare g uuid; r public.refunds; n int;
 begin
-  g := pg_temp.pedido('dddddddd-0000-0000-0000-000000000002', 1);
+  g := pg_temp.pedido('dddddddd-0000-0000-0000-000000000006', 1);
   perform pg_temp.cobranca(g, 'pay_g');
   perform public.apply_payment_event('teste', 'pay_g', 'order', g, 'aprovado', 'pix', 8500, 84, 'BRL', now(), '{}');
   r := public.request_refund(g, null, 'queda no meio');

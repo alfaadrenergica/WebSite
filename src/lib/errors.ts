@@ -32,6 +32,18 @@ export const ERROR_MESSAGES: Record<string, { status: number; message: string }>
   ASSINATURA_EXISTENTE: { status: 409, message: "Você já tem uma assinatura." },
   ASSINATURA_NAO_ENCONTRADA: { status: 404, message: "Assinatura não encontrada." },
   WEBHOOK_INVALIDO: { status: 401, message: "Assinatura do webhook inválida." },
+  PAGAMENTO_INDISPONIVEL: { status: 503, message: "O pagamento está indisponível no momento. Avise a diretoria." },
+  PAGAMENTO_VALOR_DIVERGENTE: { status: 409, message: "O valor pago não confere com o pedido." },
+  PAGAMENTO_MOEDA_INVALIDA: { status: 409, message: "A moeda do pagamento não é real." },
+  PAGAMENTO_NAO_CONFERE: { status: 409, message: "O pagamento não pertence a este pedido." },
+  PAGAMENTO_DESCONHECIDO: { status: 409, message: "Pagamento não reconhecido." },
+  SEM_PAGAMENTO_APROVADO: { status: 409, message: "Não há pagamento aprovado para estornar neste pedido." },
+  ESTORNO_FALHOU: { status: 502, message: "O gateway não confirmou o estorno. Ele será tentado de novo automaticamente." },
+  ESTORNO_NAO_ENCONTRADO: { status: 404, message: "Estorno não encontrado." },
+  PEDIDO_PENDENTE_EXISTENTE: { status: 409, message: "Você já tem um pedido aguardando pagamento neste lote. Pague o Pix ou espere ele vencer." },
+  PEDIDO_ACIMA_DO_LIMITE: { status: 409, message: "Este pedido passa do limite de peças por pedido deste lote." },
+  LIMITE_DE_PEDIDOS_POR_HORA: { status: 429, message: "Você fez muitos pedidos neste lote na última hora. Tente de novo mais tarde." },
+  LIMITE_FORA_DA_FAIXA: { status: 400, message: "Limite fora da faixa permitida: 1 a 40 peças por pedido e 1 a 20 pedidos por hora." },
 };
 
 export class AppError extends Error {

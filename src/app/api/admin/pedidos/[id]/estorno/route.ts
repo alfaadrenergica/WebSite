@@ -8,6 +8,7 @@ export const POST = route(async (req: Request, ctx: { params: Promise<{ id: stri
   const s = await requireStaff("financeiro");
   const { id } = await ctx.params;
   const { motivo } = await parseBody(req, refundSchema);
-  await refundOrder(id, s.person.id, motivo);
-  return ok({ estornado: true });
+  // repetir o pedido (duplo clique) não estorna de novo: "em_andamento" = já feito ou sendo feito
+  const situacao = await refundOrder(id, s.person.id, motivo);
+  return ok({ estornado: situacao === "enviado", situacao });
 });

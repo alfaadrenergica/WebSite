@@ -67,9 +67,22 @@ export async function lotAction(
         .update({ status: "cancelado", cancelled_at: new Date().toISOString(), cancel_reason: "lote_cancelado" })
         .eq("lot_id", lotId)
         .eq("status", "aguardando_pagamento");
-      const { data: paid } = await db.from("orders").select("id").eq("lot_id", lotId).eq("status", "pago");
+      const { data: paid } = await db.from("orders").select("id, code").eq("lot_id", lotId).eq("status", "pago");
+      // um estorno que falha não interrompe os outros: o que falhou no gateway a rotina
+      // tenta de novo; o que nem chegou a ser registrado vai para o financeiro
+      const failed: string[] = [];
       for (const o of paid ?? []) {
-        await refundOrder(o.id, actorId, opts.motivo ?? "lote cancelado por não atingir o mínimo de peças");
+        try {
+          await refundOrder(o.id, actorId, opts.motivo ?? "lote cancelado por não atingir o mínimo de peças");
+        } catch (err) {
+          failed.push(`${o.code}: ${err instanceof AppError ? err.code : String(err)}`);
+        }
+      }
+      if (failed.length) {
+        await notifyStaff(["financeiro"], {
+          subject: `${lot.name} cancelado: ${failed.length} estorno(s) com problema`,
+          text: `Estornos que não foram concluídos agora (ESTORNO_FALHOU é tentado de novo pela rotina; os demais precisam de ação no painel):\n${failed.join("\n")}`,
+        });
       }
       break;
     }
@@ -78,6 +91,19 @@ export async function lotAction(
   const { data: after } = await db.from("lots").select("status, closes_at, needs_decision").eq("id", lotId).single();
   await audit({ actor: actorId, action: `lote.${action}`, entity: "lots", entityId: lotId, before, after });
   return after;
+}
+
+/** P0.5: limites de reserva do lote. Só admin; o banco confere a faixa e grava o histórico. */
+export async function setLotOrderLimits(lotId: string, maxPiecesPerOrder: number, maxOrdersPerHour: number, actorId: string) {
+  const { data, error } = await adminDb().rpc("set_lot_order_limits", {
+    p_lot_id: lotId,
+    p_max_pieces_per_order: maxPiecesPerOrder,
+    p_max_orders_per_hour: maxOrdersPerHour,
+    p_actor: actorId,
+  });
+  if (error) throw fromDbError(error);
+  const lot = data as { status: string; max_pieces_per_order: number; max_orders_per_hour: number };
+  return { status: lot.status, max_pieces_per_order: lot.max_pieces_per_order, max_orders_per_hour: lot.max_orders_per_hour };
 }
 
 /** Resumo por produto, tamanho e cor para a diretoria de produtos fazer o pedido ao fornecedor. */

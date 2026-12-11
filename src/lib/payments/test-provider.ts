@@ -21,6 +21,7 @@ const webhookSchema = z.discriminatedUnion("kind", [
     method: z.enum(["pix", "cartao", "boleto"]).nullable().default("pix"),
     gross_cents: z.number().int().min(0),
     fee_cents: z.number().int().min(0).default(0),
+    currency: z.string().length(3).default("BRL"),
     paid_at: z.string().datetime().nullable().default(null),
   }),
   z.object({
@@ -83,6 +84,7 @@ export function createTestProvider(opts: { webhookSecret: string; siteUrl: strin
           method: p.method ?? null,
           grossCents: p.gross_cents,
           feeCents: p.fee_cents ?? 0,
+          currency: p.currency,
           paidAt: p.paid_at ? new Date(p.paid_at) : null,
           raw: p,
         };
