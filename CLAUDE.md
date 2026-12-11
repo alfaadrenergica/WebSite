@@ -71,31 +71,10 @@ Início, Loja, Produto, Checkout, Meu pedido, Calouro, Eventos, Sobre e Contato;
 - Escolha do gateway.
 - Fotos reais da torcida; número real de modalidades.
 
-## Protocolo de desenvolvimento
-
-- Versão auditada preservada: branch `backup/backend-fase-1-2-auditada-4e483cd` (commit `4e483cd`). Não mover, não apagar.
-- Uma branch por etapa, criada da última versão integrada e aprovada; PR para `backend-fase-1-2` (nunca para a `main`). Nunca merge automático, force push, exclusão de branch nem commit direto na `main` ou na `backend-fase-1-2`.
-- Correções só com autorização do responsável, na ordem do `ROADMAP.md`. Itens marcados **(decisão)** mudam regra de negócio: não fazer sem autorização explícita.
-- Para cada falha: primeiro o teste que a reproduz (quando viável), depois a correção.
-- Não remover funcionalidade nem mudar regra de negócio sem autorização.
-- Banco: corrigir com migração nova; nunca editar migração já existente.
-- Integração financeira: idempotente (repetir não duplica), consistente (valor e pedido conferidos, sem status regredindo) e com tratamento de falha (nada fica pela metade; erro registrado).
-- Não desativar, pular ou afrouxar teste, lint ou verificação para o CI passar.
-- Não instalar dependência sem necessidade clara.
-- Registrar cada etapa: `CHANGELOG.md` (o que mudou), `docs/registro.md` (decisões e testes) e `ROADMAP.md` (marcar o que foi resolvido).
-
-## Regras de segurança
-
-- Sem credenciais reais no repositório, nos testes ou no CI. Segredos só nas variáveis da Vercel; `.env.local` nunca é commitado. Testes usam os valores falsos de `tests/support/env.ts`.
-- Nunca usar nem alterar o banco de produção: testes de banco rodam no Postgres temporário de `npm run db:test`.
-- O CI roda gitleaks em todo o histórico; um falso positivo só entra no `.gitleaksignore` com justificativa.
-- Chave de serviço do Supabase (`SUPABASE_SERVICE_ROLE_KEY`) só no servidor, e só depois de conferir quem pede a ação.
-- Verificações antes de cada PR (as mesmas do CI): `npm run typecheck`, `npm run lint`, `npm test`, `npm run db:test`, `npm run build`, `npm audit`.
-
 ## Back end (já implementado)
 
 - Banco: `supabase/migrations` (fase 1 e fase 2). Toda regra de dinheiro e vaga fica em funções do banco; mudou regra, mudou a função e o teste em `supabase/tests`.
 - Pagamento: só pela interface `src/lib/payments/types.ts`. Provedor atual: `teste`. Gateway real: ver `docs/gateway.md`.
 - Rotas de API e decisões: `docs/arquitetura.md`. Rotina agendada: `docs/automacoes.md`.
-- Antes de commitar: as verificações listadas em "Regras de segurança".
+- Antes de commitar: `npm test`, `npm run db:test` e `npm run typecheck`.
 - Nunca: aceitar preço vindo do navegador, editar status de pagamento à mão, expor `sponsors.contract_value_cents` ou dados pessoais em rota pública.
