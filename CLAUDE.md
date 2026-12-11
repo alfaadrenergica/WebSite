@@ -92,6 +92,11 @@ Início, Loja, Produto, Checkout, Meu pedido, Calouro, Eventos, Sobre e Contato;
 - Chave de serviço do Supabase (`SUPABASE_SERVICE_ROLE_KEY`) só no servidor, e só depois de conferir quem pede a ação.
 - Verificações antes de cada PR (as mesmas do CI): `npm run typecheck`, `npm run lint`, `npm test`, `npm run db:test`, `npm run build`, `npm audit`.
 
+## Front end
+
+- Telas Início e Loja em `src/app`, conteúdo editável em `src/content`, componentes em `src/components`. Guia: `docs/front-end.md`.
+- Tokens do design system em `src/app/globals.css` (`@theme`), com os nomes do Figma.
+
 ## Back end (já implementado)
 
 - Banco: `supabase/migrations` (fase 1 e fase 2). Toda regra de dinheiro e vaga fica em funções do banco; mudou regra, mudou a função e o teste em `supabase/tests`.

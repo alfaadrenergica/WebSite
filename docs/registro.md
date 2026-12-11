@@ -6,6 +6,40 @@ resultado dos testes.
 
 Auditoria de referência (10/12/2026): https://claude.ai/artifact/DoY2osdLweT1UfRiAj3wKK
 
+## Etapa F1 · Front end das telas do Figma (11/12/2026)
+
+Branch: `frontend-fase-1`, criada de `backend-fase-1-2` (`7d7494b`, com a etapa de CI integrada). PR para `backend-fase-1-2`.
+Pedido do responsável (Davi): levar o que foi desenhado no Figma para o GitHub, em código, para um colaborador sem acesso ao Figma ajustar o front end no VS Code. Item do ROADMAP: P2.1 (parcial).
+
+### Alterações
+
+- Telas Início (`/`) e Loja (`/loja`), a partir de `get_design_context` dos frames 43:449, 44:532, 13:284, 9:175 e 32:444 do Figma. Uma página responsiva por tela: celular até 1023 px e desktop a partir de 1024 px.
+- Conteúdo fixo em `src/content/` (lote, destaques, eventos, parceiros, vitrine). Comentários indicam onde a API entra.
+- Imagens e ícones baixados do Figma para `public/` (16 MB; fotos grandes são otimizadas pelo `next/image`).
+- Nenhuma mudança em `src/lib`, `src/app/api`, migrações ou testes de banco.
+
+### Decisões técnicas
+
+- Tailwind 4 com tokens no `@theme`, como pede o CLAUDE.md. Nomes iguais aos do Figma (`color/bg/base` → `bg-bg-base`).
+- Fontes por `@fontsource` (arquivos no pacote) e não `next/font/google`: o build não depende de acesso ao Google Fonts (CI e ambientes com rede restrita).
+- Faixa deslizante própria, sem biblioteca: CSS scroll-snap + componente pequeno (`src/components/carousel.tsx`). Sem avanço automático, setas desativadas nas pontas, indicadores com `aria-current`, rolagem instantânea com `prefers-reduced-motion`.
+- Menu do celular como bloco de navegação que abre e fecha (botão com `aria-expanded`, fecha com Esc e ao trocar de página), sem biblioteca de diálogo: não é um menu de opções nem um modal.
+- Fonte grafite: Permanent Marker (licença livre), porque a licença web da Sprite Graffiti não foi confirmada.
+- Links para páginas ainda não desenhadas levam à página "em construção" (`not-found.tsx`).
+
+### Testes executados (local, Node 22, Postgres 16)
+
+- `npm run typecheck`, `npm run lint`, `npm test` (17 de 17, 2 novos), `npm run db:test`, `npm run build`, `npm audit` (0 vulnerabilidades).
+- Comparação visual com o Figma em 390 px e 1440 px (Chrome headless): estrutura, cores, tipografia e imagens conferem.
+- Interação: seta "Próximo" avança o destaque e o indicador acompanha; menu do celular abre e fecha com Esc; filtro "Kits" mostra só o kit.
+
+### Pendências
+
+- Ligar a Loja a `/api/loja` quando o Supabase estiver configurado.
+- Telas Produto, Checkout, Meus pedidos, Eventos, Calouro, Esportes, Sobre e Contato (desenhar no Figma antes).
+- Formulário "Avise-me quando abrir" (`POST /api/lista-de-espera`).
+- Logo e descrição oficiais da Heppi; licença da Sprite Graffiti.
+
 ## Etapa 1 · Infraestrutura de desenvolvimento (10/12/2026)
 
 Branch: `infra/testes-ci` (mesmo PR da etapa 0, destino `backend-fase-1-2`).

@@ -3,6 +3,20 @@
 Evolução do projeto por etapa. Formato inspirado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 Detalhes de decisões e testes de cada etapa ficam em `docs/registro.md`; pendências em `ROADMAP.md`.
 
+## [Não publicado] · branch `frontend-fase-1`
+
+### Adicionado
+- Front end das telas do Figma: Início e Loja (celular e desktop, uma página responsiva cada), estado "Loja sem lote aberto" e página "em construção" para as rotas ainda não desenhadas.
+- Design system em código (`src/app/globals.css`): cores, fontes e cantos com os mesmos nomes das variáveis do Figma.
+- Componentes: Button, Badge, Chip, cards de destaque, evento, parceiro e produto, cabeçalho com menu do celular, rodapé, faixa do lote, "Como funciona" e faixa deslizante acessível (setas, indicadores, sem avanço automático, respeita menos movimento).
+- Conteúdo editável em `src/content/` e fotos em `public/images/` (baixadas do Figma).
+- Teste que confere se toda imagem citada no conteúdo existe.
+- Guia para editar o front end no VS Code (`docs/front-end.md`) e extensões recomendadas (`.vscode/`).
+- Dependências: Tailwind CSS 4 e `@tailwindcss/postcss` (desenvolvimento), `clsx`, `tailwind-merge` e as fontes Barlow, Teko e Permanent Marker via `@fontsource` (arquivos locais, sem depender do Google Fonts no build).
+
+### Inalterado
+- Nenhuma regra de negócio, migração, rota de API ou serviço foi alterado.
+
 ## [Não publicado] · branch `infra/testes-ci`
 
 ### Adicionado

@@ -51,6 +51,7 @@ npm run typecheck
 
 ## Documentação
 
+- [docs/front-end.md](docs/front-end.md): como rodar e editar as telas no VS Code (sem precisar do Figma).
 - [docs/arquitetura.md](docs/arquitetura.md): estrutura, banco, rotas de API e decisões.
 - [docs/automacoes.md](docs/automacoes.md): como agendar a rotina (Vercel Cron e Supabase pg_cron).
 - [docs/gateway.md](docs/gateway.md): como ligar o gateway real quando ele for escolhido.
