@@ -52,7 +52,7 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-1 lg:gap-2">
-          <IconLink href="/meus-pedidos" icon="/icons/conta.svg" label="Minha conta e meus pedidos" />
+          <IconLink href="/membro" icon="/icons/conta.svg" label="Minha conta e meus pedidos" />
           <IconLink href="/sacola" icon="/icons/sacola.svg" label="Sacola" />
           <ButtonLink href="/seja-membro" className="hidden lg:inline-flex">
             Seja membro
