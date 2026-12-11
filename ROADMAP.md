@@ -37,7 +37,7 @@ de autorização antes de serem feitos.
 
 ## P2 · funcionalidades que faltam
 
-- [ ] **P2.1** Telas da fase 1 (Início, Loja, Produto, Checkout, Meu pedido, Calouro, Eventos, Sobre, Contato) e o painel.
+- [ ] **P2.1** Telas da fase 1 (Início, Loja, Produto, Checkout, Meu pedido, Calouro, Eventos, Sobre, Contato) e o painel. Início e Loja feitos na branch `frontend-fase-1` (conteúdo ainda fixo); faltam as demais e o painel.
 - [ ] **P2.2** Bucket e políticas do Supabase Storage para imagens de produto.
 - [ ] **P2.3** Avisar a lista de espera quando o lote abre (`waitlist.notified_at` nunca é usado).
 - [ ] **P2.4** Regra para item não retirado no prazo; hoje o lote nunca conclui. **(decisão)**

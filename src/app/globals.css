@@ -1,0 +1,83 @@
+@import "tailwindcss";
+
+/*
+ * Design system da Alfa (espelho das variáveis do Figma "Alfa Adrenérgica · Site").
+ * Mudou uma cor ou um espaçamento aqui, muda no site inteiro.
+ * Os nomes seguem os do Figma: --color-bg-base no Figma = bg-bg-base no Tailwind.
+ */
+@theme {
+  /* Fundos */
+  --color-bg-base: #0f0f0f;
+  --color-bg-surface: #181818;
+  --color-bg-elevated: #242424;
+  --color-bg-accent: #fcc512; /* amarelo Alfa: único acento, só ações principais */
+
+  /* Textos */
+  --color-text-primary: #ffffff;
+  --color-text-secondary: #9a9a9a;
+  --color-text-muted: #8a8a8a;
+  --color-text-accent: #fcc512;
+  --color-text-on-accent: #000000;
+
+  /* Contornos */
+  --color-border-default: #242424;
+  --color-border-strong: #8a8a8a;
+  --color-border-accent: #f9a800;
+
+  /* Status */
+  --color-success: #2fae5b;
+  --color-error: #e5484d; /* texto preto por cima */
+  --color-warning: #e8690b;
+
+  /* Fontes (arquivos locais, via @fontsource, importadas em layout.tsx) */
+  --font-sans: "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Teko", "Barlow", ui-sans-serif, sans-serif;
+  /*
+   * Grafite: só em chamadas emocionais (abertura, Seja Alfa).
+   * Hoje é a Permanent Marker (licença livre). Para trocar pela Sprite Graffiti,
+   * confirme a licença de uso na web, coloque o arquivo em src/app/fonts e mude esta linha.
+   */
+  --font-graffiti: "Permanent Marker", "Teko", cursive;
+
+  /* Cantos */
+  --radius-sm: 8px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-xl: 32px;
+
+  /* Animação: resposta rápida ao toque */
+  --ease-out-quick: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--color-bg-base);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-bg-accent);
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  /* Faixas deslizantes: sem barra de rolagem visível, rolagem suave só se a pessoa não pediu menos movimento */
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
