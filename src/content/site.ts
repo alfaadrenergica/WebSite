@@ -35,6 +35,8 @@ export const rodape = {
     { label: "Instagram da Alfa", href: "https://www.instagram.com/atleticaalfaadrenergica", icone: "/icons/instagram.svg" },
     { label: "TikTok da Alfa", href: "https://www.tiktok.com/", icone: "/icons/tiktok.svg" },
   ],
+  /** Link discreto da diretoria, na linha do copyright */
+  diretoria: { href: "/admin", label: "Área da diretoria" },
   colunas: [
     {
       titulo: "Navegação",

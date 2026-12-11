@@ -62,9 +62,14 @@ export function SiteFooter() {
       </div>
 
       <div className="my-6 h-px bg-border-default lg:my-8" />
-      <p className="text-[15px] leading-[22px] text-text-muted">
-        © {new Date().getFullYear()} Atlética Alfa Adrenérgica<span className="hidden lg:inline"> · Todos os direitos reservados</span>
-      </p>
+      <div className="flex flex-col gap-2 text-[15px] leading-[22px] text-text-muted lg:flex-row lg:items-center lg:justify-between">
+        <p>
+          © {new Date().getFullYear()} Atlética Alfa Adrenérgica<span className="hidden lg:inline"> · Todos os direitos reservados</span>
+        </p>
+        <Link href={rodape.diretoria.href} className="-my-3 flex min-h-11 items-center self-start hover:text-text-accent lg:self-auto">
+          {rodape.diretoria.label}
+        </Link>
+      </div>
     </footer>
   );
 }
